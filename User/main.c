@@ -1,9 +1,45 @@
-/* CH32V307VCT6ï¼šLVGL é€šè¿‡ INIT_APP_EXPORT è‡ªåŠ¨å¯åŠ¨ã€‚ */
-#include "ch32v30x.h"
-#include <rtthread.h>
+#include "rtthread.h"
+#include "lcd.h"
+#include "key.h"
+#include "i2c.h"
+#include "kernel.h"
+#include "router.h"
+#include "lv_port_disp_template.h"
+#include "lv_port_indev_template.h"
+
+/* Ê×Ò³ÈÎÎñ£¬¶¨ÒåÔÚ task/menu.c Àï */
+extern const task_t task_menu;
+
+/**
+ * @brief  °´¼üÏß³ÌµÄ»Øµ÷£º×ª³ÉÒ»¸ö type=0 µÄ°´¼üÊÂ¼ş
+ */
+static void on_key(key_id_t key)
+{
+    kernel_post(0, (uint8_t)key, 0);
+}
+
 int main(void)
 {
     SystemCoreClockUpdate();
-    rt_kprintf("CH32V307VCT6 RT-Thread + LVGL 8.3.11\n");
+
+    /* 1. °å¼¶ÍâÉè */
+    lcd_init();
+    i2c_init(I2C_DEFAULT_SPEED);
+
+    /* 2. äÖÈ¾Í¨µÀ£ºÏÔÊ¾ + ´¥Ãş£¨GT911£© */
+    lv_port_disp_init();
+    lv_port_indev_init();
+
+    /* 3. ÊäÈë£º°´¼üÏß³ÌÖ»Í¶ÊÂ¼ş */
+    key_init();
+    key_event_register(on_key);
+    key_start();
+
+    /* 4. Ò³ÃæÂ·ÓÉ£º¼ÇÏÂÊ×Ò³£¨Ê×Ò³Ïß³ÌÓÉµÚÒ»ÅÄ router_render ´ò¿ª£© */
+    router_init(&task_menu);
+
+    /* 5. ÄÚºËÏß³Ì½øÖ÷Ñ­»·£¬²»·µ»Ø */
+    kernel_run(router_dispatch, router_render);
+
     return 0;
 }
