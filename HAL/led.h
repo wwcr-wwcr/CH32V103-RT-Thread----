@@ -9,13 +9,13 @@ extern "C" {
 typedef uint32_t led_color_t;  /* RGB 顺序为 0xRRGGBB。 */
 enum {
     LED_COLOR_BLACK   = 0x000000,
-    LED_COLOR_RED     = 0xff0000,
-    LED_COLOR_GREEN   = 0x00ff00,
-    LED_COLOR_BLUE    = 0x0000ff,
-    LED_COLOR_YELLOW  = 0xffff00,
-    LED_COLOR_MAGENTA = 0xff00ff,
-    LED_COLOR_CYAN    = 0x00ffff,
-    LED_COLOR_WHITE   = 0xffffff
+    LED_COLOR_RED     = 0xff0000,   //红
+    LED_COLOR_GREEN   = 0x00ff00,   //绿
+    LED_COLOR_BLUE    = 0x0000ff,   //蓝
+    LED_COLOR_YELLOW  = 0xffff00,   //黄
+    LED_COLOR_MAGENTA = 0xff00ff,   //洋红色
+    LED_COLOR_CYAN    = 0x00ffff,   //青色
+    LED_COLOR_WHITE   = 0xffffff    //白
 };
 
 /* task 中调用，首次自动配置 PWM。duty_percent 为 0..100，按比例缩放三路占空比。

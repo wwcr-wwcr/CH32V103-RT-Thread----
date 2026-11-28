@@ -425,12 +425,23 @@ function widgetNode(w,i){
   return n;
 }
 /* 多曲线：每条线的颜色 + 虚实。老 JSON 里没有 series 字段时按"一条实线"处理 */
-const SER_COLORS = {ACCENT:'UI_C_ACCENT', VALUE:'UI_C_VALUE', TITLE:'UI_C_TITLE',
+/* 常用色排前面；后面 5 个是早期主题色，留着兼容老 JSON */
+const SER_COLORS = {RED:'lv_color_hex(0xE53935)',  GREEN:'lv_color_hex(0x43A047)',
+                    BLUE:'lv_color_hex(0x1E88E5)', YELLOW:'lv_color_hex(0xF9A825)',
+                    MAGENTA:'lv_color_hex(0xD81B60)', CYAN:'lv_color_hex(0x00ACC1)',
+                    BLACK:'lv_color_hex(0x000000)',
+                    ACCENT:'UI_C_ACCENT', VALUE:'UI_C_VALUE', TITLE:'UI_C_TITLE',
                     TEXT:'UI_C_TEXT', DIM:'UI_C_TEXT_DIM'};
-const SER_HEX    = {ACCENT:'#3fc8b4', VALUE:'#ff4f8b', TITLE:'#ff7aa8',
+const SER_HEX    = {RED:'#e53935', GREEN:'#43a047', BLUE:'#1e88e5', YELLOW:'#f9a825',
+                    MAGENTA:'#d81b60', CYAN:'#00acc1', BLACK:'#000000',
+                    ACCENT:'#3fc8b4', VALUE:'#ff4f8b', TITLE:'#ff7aa8',
                     TEXT:'#3a2e39', DIM:'#9a8c98'};
+const SER_LABEL  = {RED:'红', GREEN:'绿', BLUE:'蓝', YELLOW:'黄', MAGENTA:'洋红',
+                    CYAN:'青', BLACK:'黑',
+                    ACCENT:'薄荷绿(旧)', VALUE:'草莓粉(旧)', TITLE:'标题粉(旧)',
+                    TEXT:'深可可(旧)', DIM:'灰紫(旧)'};
 function seriesOf(w){
-  if(!Array.isArray(w.series) || w.series.length === 0) w.series = [{c:'ACCENT', dash:0}];
+  if(!Array.isArray(w.series) || w.series.length === 0) w.series = [{c:'BLUE', dash:0}];
   return w.series;
 }
 
@@ -574,24 +585,39 @@ function renderInspector(){
       '</select></div>';
     box.appendChild(d1);
 
-    /* ---- 曲线列表：颜色 + 虚实（单点推进时按 ser 下标分别推进） ---- */
+    /* ---- 曲线列表：颜色 + 虚实（单点推进时按 ser 下标分别推进） ----
+     * 注意：不能用 el('div','row') 当容器 —— .row>div 有 flex:1，会把每一行挤成一条缝，
+     * 这里自己建普通 div，行内用显式宽度。 */
     const sList = seriesOf(w);
-    const dSer = el('div','row');
-    let hs = '<div class="fld"><label>曲线（顺序 = push 的 ser 下标，最多 4 根）</label></div>';
+    const dSer = document.createElement('div');
+    dSer.style.cssText = 'margin-bottom:8px';
+
+    const tip = document.createElement('div');
+    tip.style.cssText = 'font-size:11px;color:var(--dim);margin-bottom:4px';
+    tip.textContent = '曲线（顺序 = push 的 ser，最多 4 根）';
+    dSer.appendChild(tip);
+
     sList.forEach((sr,i)=>{
-      hs += '<div style="display:flex;gap:6px;align-items:center;margin:4px 0">'
-          + '<select id="rs_c'+i+'" style="flex:1">'
-          + Object.keys(SER_COLORS).map(c=>'<option value="'+c+'"'+(sr.c===c?' selected':'')+'>'+c+'</option>').join('')
-          + '</select>'
-          + '<select id="rs_d'+i+'" style="width:86px">'
-          + '<option value="0"'+((sr.dash)?'':' selected')+'>实线</option>'
-          + '<option value="1"'+((sr.dash)?' selected':'')+'>虚线</option>'
-          + '</select>'
-          + (sList.length>1 ? '<button id="rs_x'+i+'">删</button>' : '')
-          + '</div>';
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:5px';
+      row.innerHTML =
+        '<span style="flex:0 0 10px;height:10px;border-radius:50%;background:'+(SER_HEX[sr.c]||'#3fc8b4')+'" title="当前颜色"></span>'+
+        '<select id="rs_c'+i+'" style="flex:1 1 auto;min-width:0">'+
+          Object.keys(SER_COLORS).map(c=>'<option value="'+c+'"'+(sr.c===c?' selected':'')+'>'+(SER_LABEL[c]||c)+'</option>').join('')+
+        '</select>'+
+        '<select id="rs_d'+i+'" style="flex:0 0 62px">'+
+          '<option value="0"'+((sr.dash)?'':' selected')+'>实线</option>'+
+          '<option value="1"'+((sr.dash)?' selected':'')+'>虚线</option>'+
+        '</select>'+
+        (sList.length>1 ? '<button id="rs_x'+i+'" title="删掉这条" style="flex:0 0 22px;padding:0;line-height:18px">×</button>' : '');
+      dSer.appendChild(row);
     });
-    hs += '<button id="rs_add">+ 加一条线</button>';
-    dSer.innerHTML = hs;
+
+    const addBtn = document.createElement('button');
+    addBtn.id = 'rs_add';
+    addBtn.textContent = '+ 加一条线';
+    addBtn.style.cssText = 'width:100%;padding:3px 0';
+    dSer.appendChild(addBtn);
     box.appendChild(dSer);
 
     sList.forEach((sr,i)=>{
@@ -600,7 +626,7 @@ function renderInspector(){
       const xb = $('#rs_x'+i);
       if(xb) xb.onclick = () => { snapshot(); sList.splice(i,1); renderAll(); };
     });
-    $('#rs_add').onclick = () => { snapshot(); if(sList.length < 4) sList.push({c:'VALUE', dash:0}); renderAll(); };
+    $('#rs_add').onclick = () => { snapshot(); if(sList.length < 4) sList.push({c:'GREEN', dash:0}); renderAll(); };
   }
 
   /* 控件专属选项 */
